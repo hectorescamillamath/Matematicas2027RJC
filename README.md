@@ -14,7 +14,7 @@ Aula virtual del Colegio Rufino José Cuervo IED: notas por periodo, práctica, 
 Si cambias el código de Google: **Implementar > Administrar implementaciones > Editar > Versión nueva**.
 
 ## Ingreso
-Solo se pide una clave. Cada estudiante tiene la suya y su acudiente otra distinta: el acudiente confirma citaciones; el estudiante registra práctica y autoevaluación. El menú **Aula 2027** de la hoja genera las claves y avisa si hay repetidas.
+Se piden el curso y la clave. Cada estudiante tiene la suya y su acudiente otra distinta: el acudiente confirma citaciones; el estudiante registra práctica y autoevaluación. El menú **Aula 2027** de la hoja genera las claves y avisa si hay repetidas.
 
 ## Pestañas de la hoja
 | Pestaña | Para qué |

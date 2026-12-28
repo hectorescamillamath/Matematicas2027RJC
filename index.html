@@ -33,9 +33,11 @@
     <section id="tab-inicio" role="tabpanel">
       <div id="login-box" class="card login">
         <h2>Ingresa a la plataforma</h2>
-        <p>Usa la clave que te entregó el docente. Estudiantes y acudientes tienen claves diferentes.</p>
+        <p>Escribe el curso y la clave que entregó el docente. El estudiante y su acudiente ingresan aquí, cada uno con su propia clave.</p>
         <form id="login-form">
-          <label for="clave">Clave</label>
+          <label for="curso">Curso</label>
+          <input id="curso" list="cursos-list" required autocomplete="off" inputmode="numeric" maxlength="20" placeholder="Ej. 1001"><datalist id="cursos-list"></datalist>
+          <label for="clave">Clave del estudiante o del acudiente</label>
           <input id="clave" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="Ej. ABCD-2345">
           <button class="btn principal" id="login-btn">Ingresar</button>
           <p id="login-error" role="alert" class="mal"></p>

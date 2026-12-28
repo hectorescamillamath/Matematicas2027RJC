@@ -104,7 +104,7 @@ function doGet(e) {
 }
 function doPost(e) {
   try {
-    const d = JSON.parse(e.postData.contents), q = quien_(d.clave); if (!q.ok) return json_(q);
+    const d = JSON.parse(e.postData.contents), q = quien_(d.curso, d.clave); if (!q.ok) return json_(q);
     if (d.action === 'login') return json_({ ok: true, estudiante: informe_(q.est, q.rol) });
     const est = q.est, candado = LockService.getScriptLock(), n = v => Math.max(0, Math.min(100000, Number(v) || 0));
     const txt = (s, k) => String(s == null ? '' : s).slice(0, k).replace(/^[=+\-@]/, "'$&"); // evita que un texto se lea como fórmula
@@ -128,13 +128,13 @@ function doPost(e) {
   } catch (err) { console.error(err); return json_({ ok: false, error: 'Error del servidor. Inténtalo de nuevo.' }); }
 }
 
-/** La clave identifica al estudiante y dice si entra él o su acudiente. */
-function quien_(clave) {
-  const memoria = CacheService.getScriptCache(), k = norm_(clave), fallos = Number(memoria.get('fallos') || 0);
+/** El curso y la clave identifican al estudiante; la clave dice si entra él o su acudiente. */
+function quien_(curso, clave) {
+  const memoria = CacheService.getScriptCache(), k = norm_(clave), cu = norm_(curso), fallos = Number(memoria.get('fallos') || 0);
   if (fallos >= 300) return { ok: false, error: 'Demasiados intentos. Espera 10 minutos.' };
-  const r = !k ? [] : estudiantes_().flatMap(e => [...(e.clave === k ? [{ est: e, rol: 'estudiante' }] : []), ...(e.claveAcu === k ? [{ est: e, rol: 'acudiente' }] : [])]);
+  const r = !k || !cu ? [] : estudiantes_().filter(e => norm_(e.curso) === cu).flatMap(e => [...(e.clave === k ? [{ est: e, rol: 'estudiante' }] : []), ...(e.claveAcu === k ? [{ est: e, rol: 'acudiente' }] : [])]);
   if (r.length > 1) return { ok: false, error: 'Esta clave está repetida. Avísale a tu docente.' };
-  if (!r.length) { memoria.put('fallos', String(fallos + 1), 600); return { ok: false, error: 'No reconocemos esa clave. Revisa que esté bien escrita.' }; }
+  if (!r.length) { memoria.put('fallos', String(fallos + 1), 600); return { ok: false, error: 'No encontramos ese curso con esa clave. Revisa los dos datos.' }; }
   return { ok: true, est: r[0].est, rol: r[0].rol };
 }
 
@@ -168,7 +168,7 @@ function recursos_() {
   const filas = n => datos_(n).filter(f => texto_(f[1]));
   // El enlace solo se entrega si la columna "Aprobada" o "Publicado" dice Sí
   const docs = n => filas(n).map(f => ({ periodo: f[0], titulo: texto_(f[1]), detalle: texto_(f[2]), enlace: si_(f[4]) ? texto_(f[3]) : '' }));
-  const r = { ok: true, guias: docs('Guias'), talleres: docs('Talleres').filter(t => t.enlace), libro: docs('Libro').filter(c => c.enlace).sort((a, b) => a.periodo - b.periodo),
+  const r = { ok: true, guias: docs('Guias'), talleres: docs('Talleres').filter(t => t.enlace), cursos: [...new Set(estudiantes_().map(e => e.curso).filter(Boolean))].sort(), libro: docs('Libro').filter(c => c.enlace).sort((a, b) => a.periodo - b.periodo),
     videos: filas('Videos').filter(f => texto_(f[2])).map(f => ({ tema: norm_(f[0]), titulo: texto_(f[1]), enlace: texto_(f[2]) })) };
   const s = JSON.stringify(r); if (s.length < 90000) memoria.put('recursos', s, 300); // hasta 5 minutos
   return r;

@@ -39,15 +39,17 @@ function showSub(s) {
 /* =========================================================================
    INGRESO Y NOTAS
    ========================================================================= */
+const mismo = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, '');
 async function entrar(e) {
   e.preventDefault();
   const btn = $('#login-btn'), err = $('#login-error'); err.textContent = '';
   if (!CONFIG.API_URL) { err.textContent = 'El ingreso aún no está disponible.'; return; }
   btn.disabled = true; btn.textContent = 'Ingresando…';
-  const clave = $('#clave').value.trim();
+  const clave = $('#clave').value.trim(), curso = $('#curso').value.trim();
   try {
-    const d = await api({ action: 'login', clave });
+    const d = await api({ action: 'login', curso, clave });
     if (!d.ok) { err.textContent = d.error; return; }
+    if (mismo(d.estudiante.curso) !== mismo(curso)) { err.textContent = 'Esa clave no corresponde al curso escrito. Revisa los dos datos.'; return; }
     session = { ...d.estudiante, clave }; guardado.poner('aula27_session', session); abiertos = null; renderSession(); showTab('notas');
   } catch { err.textContent = SIN_RED; } finally { btn.disabled = false; btn.textContent = 'Ingresar'; }
 }
@@ -59,7 +61,7 @@ async function refreshNotas() {
   const b = $('#refresh-notas'); if (b) { b.disabled = true; b.textContent = 'Actualizando…'; }
   let msg = '';
   try {
-    const d = await api({ action: 'login', clave: session.clave });
+    const d = await api({ action: 'login', curso: session.curso, clave: session.clave });
     if (d.ok) { session = { ...d.estudiante, clave: session.clave }; guardado.poner('aula27_session', session); } else msg = d.error;
   } catch { msg = 'Sin conexión: estas son las últimas notas que se cargaron.'; }
   renderSession(); if (msg) $('#notas-msg').textContent = msg;
@@ -125,7 +127,7 @@ async function chatSend() {
   say('user', esc(txt)); controls('<span>Enviando…</span>');
   const detalle = Object.fromEntries(DATA.rubrica.map((r, i) => [r[0], DATA.niveles[chat.ans[i]].n]));
   try {
-    const d = await api({ action: 'autoevaluacion', clave: session.clave, periodo: chat.periodo, detalle, notaSugerida: chatSuggest(), reflexion: txt });
+    const d = await api({ action: 'autoevaluacion', curso: session.curso, clave: session.clave, periodo: chat.periodo, detalle, notaSugerida: chatSuggest(), reflexion: txt });
     if (!d.ok) throw new Error(d.error);
     say('bot', '¡Listo! Tu autoevaluación quedó registrada. Gracias por reflexionar.'); controls('<button class="btn" data-restart>Hacer otra autoevaluación</button>');
   } catch { say('bot', 'No pudimos enviar tus respuestas. Inténtalo de nuevo.'); controls('<button class="btn principal" data-retry>Reintentar</button>'); chat.retry = txt; }
@@ -180,6 +182,7 @@ async function cargarRecursos() {
   if (!CONFIG.API_URL) return;
   try {
     const d = await (await fetch(CONFIG.API_URL + '?action=recursos')).json(); if (!d.ok) return;
+    $('#cursos-list').innerHTML = (d.cursos || []).map(c => `<option value="${esc(c)}">`).join('');
     const antes = $('#player').getAttribute('src'); Rec.poner(d); guardado.poner('aula27_recursos', { guias: d.guias, talleres: d.talleres, videos: d.videos, libro: d.libro });
     if (antes) $$('#playlist button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === Rec.actual)));
     if (!$('#tab-libro').hidden) Rec.abrirLibro();

@@ -69,7 +69,7 @@ function logGame() {
   G.logged = true;
   const cfg = mill ? (M.st === 'end' ? `${M.msg}: ${M.won} puntos` : `Abandonó en la pregunta ${M.i + 1}`)
     : G.mix ? `Desde el nivel ${G.mix.desde}${resumenFallos() ? '. Fallos: ' + resumenFallos() : ''}` : G.dur ? DURS.find(d => d[0] === G.dur)[1] : '';
-  sendLog({ action: 'juego', ts: Date.now(), clave: session.clave, modo: G.m.t, config: cfg, aciertos: ac, intentos: it,
+  sendLog({ action: 'juego', ts: Date.now(), curso: session.curso, clave: session.clave, modo: G.m.t, config: cfg, aciertos: ac, intentos: it,
     nivel: mill ? 0 : nivelAhora(), racha: mill ? 0 : G.best, segundos: Math.min(G.dur || 1e9, Math.round((Date.now() - G.t0) / 1000)) });
 }
 

@@ -2,7 +2,7 @@
 /* =========================================================================
    DESEMPEÑO Y CITACIONES (para el estudiante y su acudiente)
    ========================================================================= */
-const pideIngreso = q => `<div class="card"><p>Ingresa con tu clave para ver ${q}.</p><button class="btn principal" data-ir-tab="inicio">Ingresar</button></div>`;
+const pideIngreso = q => `<div class="card"><p>Ingresa con tu curso y tu clave para ver ${q}.</p><button class="btn principal" data-ir-tab="inicio">Ingresar</button></div>`;
 const aNum = v => { const n = parseFloat(String(v ?? '').replace('%', '').replace(',', '.')); return isNaN(n) ? null : n; };
 const dia = (f, o = { day: 'numeric', month: 'long', year: 'numeric' }) => /^\d{4}-\d\d-\d\d$/.test(f) ? new Date(f + 'T12:00').toLocaleDateString('es-CO', o) : f;
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -86,7 +86,7 @@ async function procesoClick(e) {
   if (demo) { session.citaciones.find(c => c.id === b.dataset.confirmar).confirmada = hoy(); return renderCitaciones(session); }
   const m = b.nextElementSibling; b.disabled = true; b.textContent = 'Confirmando…'; m.textContent = '';
   try {
-    const d = await api({ action: 'confirmar', clave: session.clave, id: b.dataset.confirmar }); if (!d.ok) throw new Error(d.error);
+    const d = await api({ action: 'confirmar', curso: session.curso, clave: session.clave, id: b.dataset.confirmar }); if (!d.ok) throw new Error(d.error);
     session.citaciones = d.citaciones; guardado.poner('aula27_session', session); renderCitaciones(session);
   } catch { b.disabled = false; b.textContent = 'Confirmar que la recibí'; m.textContent = 'No se pudo enviar. Inténtalo de nuevo.'; }
 }
