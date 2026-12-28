@@ -21,6 +21,8 @@
     <nav class="ancho" role="tablist" aria-label="Secciones">
       <button class="tab" role="tab" data-tab="inicio" aria-selected="true">Inicio</button>
       <button class="tab" role="tab" data-tab="notas" aria-selected="false">Notas</button>
+      <button class="tab" role="tab" data-tab="desempeno" aria-selected="false">Desempeño</button>
+      <button class="tab" role="tab" data-tab="citaciones" aria-selected="false">Citaciones<span id="cit-n" class="globo" hidden></span></button>
       <button class="tab" role="tab" data-tab="practica" aria-selected="false">Práctica</button>
       <button class="tab" role="tab" data-tab="recursos" aria-selected="false">Recursos</button>
       <button class="tab" role="tab" data-tab="libro" aria-selected="false">Libro</button>
@@ -30,16 +32,12 @@
   <main id="main" class="ancho">
     <section id="tab-inicio" role="tabpanel">
       <div id="login-box" class="card login">
-        <h2>Ingresa a tus notas</h2>
-        <p>Elige tu curso y escribe tu documento de identidad.</p>
+        <h2>Ingresa a la plataforma</h2>
+        <p>Usa la clave que te entregó el docente. Estudiantes y acudientes tienen claves diferentes.</p>
         <form id="login-form">
-          <label for="curso">Curso</label>
-          <input id="curso" list="cursos-list" required autocomplete="off" placeholder="Ej. 1001"><datalist id="cursos-list"></datalist>
-          <label for="documento">Documento de identidad</label>
-          <input id="documento" required inputmode="numeric" autocomplete="off">
-          <label for="clave">Clave <small>(solo si tu docente te dio una)</small></label>
-          <input id="clave" type="password" autocomplete="off">
-          <button class="btn principal" id="login-btn">Consultar</button>
+          <label for="clave">Clave</label>
+          <input id="clave" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30" placeholder="Ej. ABCD-2345">
+          <button class="btn principal" id="login-btn">Ingresar</button>
           <p id="login-error" role="alert" class="mal"></p>
         </form>
       </div>
@@ -47,6 +45,10 @@
     </section>
 
     <section id="tab-notas" role="tabpanel" hidden><div id="notas-out"></div></section>
+
+    <section id="tab-desempeno" role="tabpanel" hidden><div id="desempeno-out"></div></section>
+
+    <section id="tab-citaciones" role="tabpanel" hidden><h2>Citaciones</h2><div id="citaciones-out"></div></section>
 
     <section id="tab-practica" role="tabpanel" hidden>
       <div id="practica-intro"><h2>Elige un modo de práctica</h2><p id="log-note"></p></div>
@@ -87,6 +89,7 @@
   <script src="contenido.js"></script>
   <script src="generadores.js"></script>
   <script src="app.js"></script>
+  <script src="proceso.js"></script>
   <script src="practica.js"></script>
   <script>iniciar();</script>
 </body>

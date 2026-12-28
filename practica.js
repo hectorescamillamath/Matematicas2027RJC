@@ -59,17 +59,17 @@ function sendLog(p) {
     .catch(() => { try { const q = JSON.parse(localStorage.getItem(PEND) || '[]'); q.push(p); localStorage.setItem(PEND, JSON.stringify(q.slice(-30))); } catch { } }); // sin conexión: se reintenta al abrir la página
 }
 function flushLogs() { try { const q = JSON.parse(localStorage.getItem(PEND) || '[]'); localStorage.removeItem(PEND); q.forEach(sendLog); } catch { } }
-function logNote() { $('#log-note').textContent = session ? 'Tus resultados se guardan para que tu docente pueda ver tu progreso.' : 'Ingresa en Inicio con tu curso y documento para que tus resultados queden registrados.'; }
+function logNote() { $('#log-note').textContent = !session ? 'Ingresa en Inicio con tu clave para que tus resultados queden registrados.' : session.rol === 'estudiante' ? 'Tus resultados se guardan y aparecen en Desempeño.' : 'Con la clave del acudiente puedes probar los ejercicios, pero no se registran.'; }
 function resumenFallos() { return Object.entries(G.fallos || {}).map(([k, n]) => `${nomTema(k)}: ${n}`).join(', '); }
 function logGame() {
-  if (!G.m || G.logged || !session) return;
+  if (!G.m || G.logged || !session || session.rol !== 'estudiante') return;
   const mill = G.m.id === 'mill', M = G.M || {};
   const ac = mill ? M.i : G.c, it = mill ? M.i + (M.msg === 'Respuesta incorrecta' ? 1 : 0) : G.n;
   if (!it) return;
   G.logged = true;
   const cfg = mill ? (M.st === 'end' ? `${M.msg}: ${M.won} puntos` : `Abandonó en la pregunta ${M.i + 1}`)
     : G.mix ? `Desde el nivel ${G.mix.desde}${resumenFallos() ? '. Fallos: ' + resumenFallos() : ''}` : G.dur ? DURS.find(d => d[0] === G.dur)[1] : '';
-  sendLog({ action: 'juego', ts: Date.now(), curso: session.curso, documento: session.documento, clave: session.clave, modo: G.m.t, config: cfg, aciertos: ac, intentos: it,
+  sendLog({ action: 'juego', ts: Date.now(), clave: session.clave, modo: G.m.t, config: cfg, aciertos: ac, intentos: it,
     nivel: mill ? 0 : nivelAhora(), racha: mill ? 0 : G.best, segundos: Math.min(G.dur || 1e9, Math.round((Date.now() - G.t0) / 1000)) });
 }
 

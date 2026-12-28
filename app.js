@@ -7,9 +7,10 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const guardado = { leer(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, poner(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
 let session = guardado.leer('aula27_session');
-const demo = new URLSearchParams(location.search).has('demo'); // ?demo: muestra un estudiante ficticio
+if (session && !session.rol) { session = null; guardado.poner('aula27_session', null); } // formato anterior
+const demo = new URLSearchParams(location.search).has('demo'); // ?demo: estudiante ficticio · ?demo=acudiente: su acudiente
 
-async function api(body) { // todo va por POST para que el documento no quede en direcciones ni historiales
+async function api(body) { // todo va por POST para que la clave no quede en direcciones ni historiales
   const r = await fetch(CONFIG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error('red');
   return r.json();
@@ -38,23 +39,17 @@ function showSub(s) {
 /* =========================================================================
    INGRESO Y NOTAS
    ========================================================================= */
-const DEMO = { nombre: 'Estudiante de ejemplo', curso: '1001', documento: '0000', observaciones: 'Estas notas son ficticias.', definitiva: '3,9', periodos: [
-  { nombre: 'Periodo 1', nota: '4,1', avance: 100, observaciones: '', actividades: [['Talleres', '15%', '4,5'], ['Examen parcial 1', '30%', '3,8'], ['Examen parcial 2', '30%', '4,0'], ['Apuntes, tareas y consultas', '15%', '4,2'], ['Autoevaluación', '5%', '4,8'], ['Coevaluación', '5%', '4,5']] },
-  { nombre: 'Periodo 2', nota: '3,7', avance: 45, observaciones: '', actividades: [['Talleres', '15%', '4,0'], ['Examen parcial 1', '30%', '3,5'], ['Examen parcial 2', '30%', ''], ['Apuntes, tareas y consultas', '15%', ''], ['Autoevaluación', '5%', ''], ['Coevaluación', '5%', '']] },
-  { nombre: 'Periodo 3', nota: '', avance: 0, observaciones: '', actividades: [['Talleres', '15%', ''], ['Examen parcial 1', '30%', ''], ['Examen parcial 2', '30%', ''], ['Apuntes, tareas y consultas', '15%', ''], ['Autoevaluación', '5%', ''], ['Coevaluación', '5%', '']] }
-].map(p => ({ ...p, actividades: p.actividades.map(([nombre, peso, valor]) => ({ nombre, peso, valor })) })) };
-
 async function entrar(e) {
   e.preventDefault();
   const btn = $('#login-btn'), err = $('#login-error'); err.textContent = '';
-  if (!CONFIG.API_URL) { err.textContent = 'La consulta de notas aún no está disponible.'; return; }
-  btn.disabled = true; btn.textContent = 'Consultando…';
+  if (!CONFIG.API_URL) { err.textContent = 'El ingreso aún no está disponible.'; return; }
+  btn.disabled = true; btn.textContent = 'Ingresando…';
   const clave = $('#clave').value.trim();
   try {
-    const d = await api({ action: 'login', curso: $('#curso').value, documento: $('#documento').value, clave });
+    const d = await api({ action: 'login', clave });
     if (!d.ok) { err.textContent = d.error; return; }
     session = { ...d.estudiante, clave }; guardado.poner('aula27_session', session); abiertos = null; renderSession(); showTab('notas');
-  } catch { err.textContent = SIN_RED; } finally { btn.disabled = false; btn.textContent = 'Consultar'; }
+  } catch { err.textContent = SIN_RED; } finally { btn.disabled = false; btn.textContent = 'Ingresar'; }
 }
 function salir() {
   mathMenu(); guardado.poner('aula27_session', null); session = null; chat.started = false; $('#login-form').reset(); renderSession(); showTab('inicio');
@@ -64,7 +59,7 @@ async function refreshNotas() {
   const b = $('#refresh-notas'); if (b) { b.disabled = true; b.textContent = 'Actualizando…'; }
   let msg = '';
   try {
-    const d = await api({ action: 'login', curso: session.curso, documento: session.documento, clave: session.clave });
+    const d = await api({ action: 'login', clave: session.clave });
     if (d.ok) { session = { ...d.estudiante, clave: session.clave }; guardado.poner('aula27_session', session); } else msg = d.error;
   } catch { msg = 'Sin conexión: estas son las últimas notas que se cargaron.'; }
   renderSession(); if (msg) $('#notas-msg').textContent = msg;
@@ -72,12 +67,13 @@ async function refreshNotas() {
 let abiertos = null; // periodos desplegados
 function renderSession() {
   const s = session;
-  $('#login-box').hidden = !!s; $('#session-chip').hidden = $('#dashboard').hidden = !s; logNote();
-  if (!s) { $('#notas-out').innerHTML = '<div class="card"><p>Ingresa con tu curso y documento para ver tus notas.</p><button class="btn principal" data-ir-tab="inicio">Ingresar</button></div>'; return; }
-  $('#session-name').textContent = s.nombre;
+  $('#login-box').hidden = !!s; $('#session-chip').hidden = $('#dashboard').hidden = !s; logNote(); renderProceso();
+  if (!s) { $('#notas-out').innerHTML = pideIngreso('las notas'); return; }
+  const acu = s.rol === 'acudiente';
+  $('#session-name').textContent = (acu ? 'Acudiente de ' : '') + s.nombre;
   const todas = s.periodos.flatMap(p => p.actividades), pub = todas.filter(a => a.valor !== '').length;
-  $('#dashboard').innerHTML = `<div class="card"><h2>Hola, ${esc(s.nombre.split(' ')[0])}</h2><p>Curso ${esc(s.curso)} · ${pub} de ${todas.length} calificaciones publicadas</p>
-    <p class="acciones">${[['notas', 'Ver mis notas'], ['practica', 'Practicar'], ['autoeval', 'Autoevaluarme'], ['recursos', 'Ver recursos'], ['libro', 'Abrir el libro']].map(([t, l]) => `<button class="btn" data-ir-tab="${t}">${l}</button>`).join(' ')}</p></div>`;
+  $('#dashboard').innerHTML = `<div class="card"><h2>${acu ? `Proceso de ${esc(s.nombre)}` : `Hola, ${esc(s.nombre.split(' ')[0])}`}</h2><p>Curso ${esc(s.curso)} · ${pub} de ${todas.length} calificaciones publicadas</p>
+    <p class="acciones">${(acu ? [['notas', 'Ver las notas'], ['desempeno', 'Ver el desempeño'], ['citaciones', 'Ver las citaciones'], ['recursos', 'Ver recursos']] : [['notas', 'Ver mis notas'], ['desempeno', 'Ver mi desempeño'], ['citaciones', 'Ver citaciones'], ['practica', 'Practicar'], ['autoeval', 'Autoevaluarme'], ['recursos', 'Ver recursos']]).map(([t, l]) => `<button class="btn" data-ir-tab="${t}">${l}</button>`).join(' ')}</p></div>`;
   // Se despliega el último periodo con notas; los demás empiezan colapsados
   if (!abiertos) { const u = s.periodos.map(p => p.actividades.some(a => a.valor !== '')).lastIndexOf(true); abiertos = new Set([Math.max(0, u)]); }
   const completo = s.periodos.length && s.periodos.every(p => p.avance >= 100);
@@ -89,7 +85,7 @@ function renderSession() {
       </tbody><tfoot><tr><td colspan="2">Nota del ${esc(p.nombre.toLowerCase())}${p.nota && p.avance < 100 ? `<small>Calculada con el ${p.avance} % que ya está publicado</small>` : ''}</td><td><b>${p.nota ? esc(p.nota) : '—'}</b></td></tr></tfoot></table>
       ${p.observaciones ? `<p><b>Observaciones:</b> ${esc(p.observaciones)}</p>` : ''}</details>`).join('')}
     ${s.observaciones ? `<div class="card"><b>Observaciones:</b> ${esc(s.observaciones)}</div>` : ''}
-    <details class="card ayuda"><summary>¿Cómo se calculan mis notas?</summary>
+    <details class="card ayuda"><summary>¿Cómo se calculan las notas?</summary>
       <p>Cada calificación se multiplica por su porcentaje y se suman los resultados. Si faltan notas por publicar, el total se divide entre el porcentaje ya publicado, para que lo que falta no cuente como cero.</p>
       <p>Ejemplo: con 4,0 en Talleres (15 %) y 3,5 en un parcial (30 %), la nota es (4,0 × 0,15 + 3,5 × 0,30) ÷ 0,45 ≈ 3,7.</p>
       <p>La definitiva 2027 se obtiene de la misma forma con las notas de los periodos.</p></details>
@@ -104,7 +100,7 @@ function say(who, html) { $('#chat-log').insertAdjacentHTML('beforeend', `<div c
 function controls(html) { $('#chat-controls').innerHTML = html; }
 function chatStart() {
   chat.ans = {}; $('#chat-log').innerHTML = '';
-  if (!session) { say('bot', 'Para autoevaluarte primero debes ingresar con tu curso y documento.'); controls('<button class="btn principal" data-ir-tab="inicio">Ir a Inicio</button>'); return; }
+  if (!session || session.rol !== 'estudiante') { say('bot', 'La autoevaluación la hace el estudiante, ingresando con su propia clave.'); controls('<button class="btn principal" data-ir-tab="inicio">Ir a Inicio</button>'); return; }
   chat.started = true;
   say('bot', `¡Hola, <b>${esc(session.nombre.split(' ')[0])}</b>! Vamos a autoevaluar tu desempeño en ${DATA.rubrica.length} criterios. Elige la frase que mejor describe cómo has trabajado. Sé honesto: es para ayudarte a mejorar.<br><br>¿Qué periodo vas a autoevaluar?`);
   controls([1, 2, 3].map(p => `<button class="btn" data-per="${p}">Periodo ${p}</button>`).join(''));
@@ -129,7 +125,7 @@ async function chatSend() {
   say('user', esc(txt)); controls('<span>Enviando…</span>');
   const detalle = Object.fromEntries(DATA.rubrica.map((r, i) => [r[0], DATA.niveles[chat.ans[i]].n]));
   try {
-    const d = await api({ action: 'autoevaluacion', curso: session.curso, documento: session.documento, clave: session.clave, periodo: chat.periodo, detalle, notaSugerida: chatSuggest(), reflexion: txt });
+    const d = await api({ action: 'autoevaluacion', clave: session.clave, periodo: chat.periodo, detalle, notaSugerida: chatSuggest(), reflexion: txt });
     if (!d.ok) throw new Error(d.error);
     say('bot', '¡Listo! Tu autoevaluación quedó registrada. Gracias por reflexionar.'); controls('<button class="btn" data-restart>Hacer otra autoevaluación</button>');
   } catch { say('bot', 'No pudimos enviar tus respuestas. Inténtalo de nuevo.'); controls('<button class="btn principal" data-retry>Reintentar</button>'); chat.retry = txt; }
@@ -184,7 +180,6 @@ async function cargarRecursos() {
   if (!CONFIG.API_URL) return;
   try {
     const d = await (await fetch(CONFIG.API_URL + '?action=recursos')).json(); if (!d.ok) return;
-    $('#cursos-list').innerHTML = d.cursos.map(c => `<option value="${esc(c)}">`).join('');
     const antes = $('#player').getAttribute('src'); Rec.poner(d); guardado.poner('aula27_recursos', { guias: d.guias, talleres: d.talleres, videos: d.videos, libro: d.libro });
     if (antes) $$('#playlist button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === Rec.actual)));
     if (!$('#tab-libro').hidden) Rec.abrirLibro();
@@ -212,12 +207,12 @@ function deckClick(e) {
    ARRANQUE
    ========================================================================= */
 function iniciar() {
-  if (demo) session = DEMO;
+  if (demo) session = datosDemo(new URLSearchParams(location.search).get('demo') === 'acudiente' ? 'acudiente' : 'estudiante');
   $$('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.tab)));
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-ir-tab]'), s = e.target.closest('[data-sub]'), v = e.target.closest('[data-ver]'), p = e.target.closest('[data-v]'), c = e.target.closest('[data-cap]');
     if (t) showTab(t.dataset.irTab); else if (s) showTab('recursos', s.dataset.sub); else if (v) abrirVisor(v.dataset.title, v.dataset.ver);
-    else if (p) Rec.play(+p.dataset.v); else if (c) Rec.abrirLibro(+c.dataset.cap); else if (e.target.id === 'refresh-notas') refreshNotas();
+    else if (p) Rec.play(+p.dataset.v); else if (c) Rec.abrirLibro(+c.dataset.cap); else if (e.target.id === 'refresh-notas') refreshNotas(); else procesoClick(e);
   });
   $('#notas-out').addEventListener('toggle', e => { const i = e.target.dataset && e.target.dataset.i; if (i !== undefined && abiertos) abiertos[e.target.open ? 'add' : 'delete'](+i); }, true);
   $('#login-form').addEventListener('submit', entrar); $('#logout').addEventListener('click', salir);
@@ -228,5 +223,5 @@ function iniciar() {
   $('#deck-shuffle').addEventListener('click', () => { Deck.list = barajar(Deck.list); Deck.i = 0; deckRender(); });
   deckLoad(); cargarRecursos(); initPractica(); renderSession(); refreshNotas();
   const [t, s] = location.hash.slice(1).split('/');
-  if (['notas', 'practica', 'recursos', 'libro'].includes(t)) showTab(t, ['guias', 'talleres', 'tarjetas', 'videos'].includes(s) ? s : undefined); else if (session) showTab('notas');
+  if (['notas', 'desempeno', 'citaciones', 'practica', 'recursos', 'libro'].includes(t)) showTab(t, ['guias', 'talleres', 'tarjetas', 'videos'].includes(s) ? s : undefined); else if (session) showTab('notas');
 }
