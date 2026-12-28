@@ -170,13 +170,13 @@ const Rec = {
   play(i) { const v = this.videos[i]; if (!v) return; this.actual = i; $('#player').src = `https://www.youtube.com/embed/${v.yt}?rel=0`; $$('#playlist button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); },
   verPrimero() { if (!$('#player').getAttribute('src')) this.play(this.actual); },
   abrirLibro(i = this.cap) {
-    const c = this.libro[i], l = c && enlacePDF(c.enlace); this.cap = i; $('#book-dl').hidden = !l;
+    const c = this.libro[i], l = c && enlacePDF(c.enlace); this.cap = i; $('#book-dl').hidden = $('#book').parentElement.hidden = !l; $('#libro-vacio').hidden = !!l;
     if (!l) return; if ($('#book').getAttribute('src') !== l.ver) $('#book').src = l.ver; $('#book-dl').href = l.bajar;
     $$('#caps button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
   }
 };
 const respaldo = () => ({ guias: DATA.guias.map(([periodo, titulo, enlace = '']) => ({ periodo, titulo, enlace })), talleres: DATA.talleres.map(([periodo, titulo, enlace = '']) => ({ periodo, titulo, enlace })),
-  videos: DATA.videos.map(([titulo, enlace, tema]) => ({ titulo, enlace, tema })), libro: [{ titulo: 'Libro completo', enlace: DATA.libro }] });
+  videos: DATA.videos.map(([titulo, enlace, tema]) => ({ titulo, enlace, tema })), libro: DATA.libro ? [{ titulo: 'Libro completo', enlace: DATA.libro }] : [] });
 async function cargarRecursos() {
   Rec.poner(guardado.leer('aula27_recursos') || respaldo());
   if (!CONFIG.API_URL) return;

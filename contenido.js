@@ -110,8 +110,8 @@ const DATA = {
     ['¿De dónde viene el Teorema de Coseno?', 'rzJ8ro0ipg8', 'gen'],
   ],
 
-  // --- Respaldo del libro: ID del PDF en Drive (texto de 2026, provisional)
-  libro: '18qJeVXECTi9NJO0Xao6EZQ6P6kk2MshT',
+  // --- Respaldo del libro: ID del PDF en Drive (vacío = en preparación)
+  libro: '',
 
   // --- Tarjetas de estudio: tema → [anverso, reverso]
   tarjetas: {
