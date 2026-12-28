@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Matemáticas 10° RJC · 2027</title>
+  <meta name="theme-color" content="#0B2A5B">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%230B2A5B%22/%3E%3Cpath d=%22M7 24H25V9Z%22 fill=%22white%22/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <a href="#main" class="saltar">Saltar al contenido</a>
+  <header>
+    <div class="ancho cab">
+      <h1>Matemáticas 10° <span>RJC 2027</span></h1>
+      <div id="session-chip" hidden><span id="session-name"></span> <button id="logout" class="enlace">Cerrar sesión</button></div>
+    </div>
+    <nav class="ancho" role="tablist" aria-label="Secciones">
+      <button class="tab" role="tab" data-tab="inicio" aria-selected="true">Inicio</button>
+      <button class="tab" role="tab" data-tab="notas" aria-selected="false">Notas</button>
+      <button class="tab" role="tab" data-tab="practica" aria-selected="false">Práctica</button>
+      <button class="tab" role="tab" data-tab="recursos" aria-selected="false">Recursos</button>
+      <button class="tab" role="tab" data-tab="libro" aria-selected="false">Libro</button>
+    </nav>
+  </header>
+
+  <main id="main" class="ancho">
+    <section id="tab-inicio" role="tabpanel">
+      <div id="login-box" class="card login">
+        <h2>Ingresa a tus notas</h2>
+        <p>Elige tu curso y escribe tu documento de identidad.</p>
+        <form id="login-form">
+          <label for="curso">Curso</label>
+          <input id="curso" list="cursos-list" required autocomplete="off" placeholder="Ej. 1001"><datalist id="cursos-list"></datalist>
+          <label for="documento">Documento de identidad</label>
+          <input id="documento" required inputmode="numeric" autocomplete="off">
+          <label for="clave">Clave <small>(solo si tu docente te dio una)</small></label>
+          <input id="clave" type="password" autocomplete="off">
+          <button class="btn principal" id="login-btn">Consultar</button>
+          <p id="login-error" role="alert" class="mal"></p>
+        </form>
+      </div>
+      <div id="dashboard" hidden></div>
+    </section>
+
+    <section id="tab-notas" role="tabpanel" hidden><div id="notas-out"></div></section>
+
+    <section id="tab-practica" role="tabpanel" hidden>
+      <div id="practica-intro"><h2>Elige un modo de práctica</h2><p id="log-note"></p></div>
+      <div id="math-menu"></div>
+      <div id="math-game" class="card" hidden></div>
+    </section>
+
+    <section id="tab-autoeval" role="tabpanel" hidden>
+      <h2>Autoevaluación</h2>
+      <div class="card"><div id="chat-log" aria-live="polite"></div><div id="chat-controls"></div></div>
+    </section>
+
+    <section id="tab-recursos" role="tabpanel" hidden>
+      <div class="subnav" role="group" aria-label="Tipo de recurso">
+        <button class="btn" data-sub="guias">Guías de estudio</button><button class="btn" data-sub="talleres">Talleres</button><button class="btn" data-sub="tarjetas">Tarjetas de estudio</button><button class="btn" data-sub="videos">Videos</button>
+      </div>
+      <div id="sub-guias"><h2>Guías de estudio</h2><p>Explicación de cada tema con ejemplos resueltos, en PDF.</p><div id="guias-out"></div></div>
+      <div id="sub-talleres" hidden><h2>Talleres</h2><p>Ejercicios para resolver, organizados por periodo.</p><div id="talleres-out"></div></div>
+      <div id="sub-tarjetas" hidden><h2>Tarjetas de estudio</h2>
+        <div class="fila"><label for="deck">Tema</label><select id="deck"></select><button class="btn" id="deck-shuffle">Mezclar</button></div>
+        <div id="deck-out" aria-live="polite"></div></div>
+      <div id="sub-videos" hidden><h2>Videos</h2>
+        <div class="videos"><div class="card pantalla"><iframe id="player" title="Reproductor de video" allowfullscreen loading="lazy"></iframe></div><ul id="playlist" class="card"></ul></div></div>
+    </section>
+
+    <section id="tab-libro" role="tabpanel" hidden>
+      <div class="fila entre"><h2>Libro de texto</h2><a id="book-dl" class="btn principal" target="_blank" rel="noopener">Descargar PDF</a></div>
+      <div id="caps" class="subnav"></div>
+      <div class="card pantalla"><iframe id="book" title="Libro de texto" loading="lazy"></iframe></div>
+    </section>
+  </main>
+
+  <footer class="ancho">Aplicativo desarrollado por Héctor Escamilla, docente de Matemáticas del Colegio Rufino José Cuervo IED</footer>
+
+  <dialog id="viewer" class="card"><div class="fila entre"><b id="viewer-title"></b><button class="btn" id="viewer-close">Cerrar</button></div><iframe id="viewer-frame" title="Documento o video" allowfullscreen></iframe></dialog>
+
+  <script src="config.js"></script>
+  <script src="contenido.js"></script>
+  <script src="generadores.js"></script>
+  <script src="app.js"></script>
+  <script src="practica.js"></script>
+  <script>iniciar();</script>
+</body>
+</html>
